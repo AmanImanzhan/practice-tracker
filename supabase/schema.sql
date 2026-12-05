@@ -161,8 +161,61 @@ create policy "repertoire_delete_own"
 -- Function (via the service_role key), never directly by the signed-in user —
 -- otherwise anyone could call `supabase.from('profiles').update({unlocked:true})`
 -- from the client and skip the purchase entirely. RLS is row-level only, so the
--- actual guard here is a column-level privilege revoke.
-revoke update (unlocked) on public.profiles from anon, authenticated;
+-- guard is privileges + a trigger.
+--
+-- A column-level `revoke update (unlocked)` alone does NOT work: Supabase grants
+-- table-level privileges to anon/authenticated, and a column revoke never
+-- overrides a table grant. So the table-level write privileges are removed and
+-- re-granted per column, without `unlocked`. Existing databases: apply
+-- supabase/migrations/fix-profiles-grants.sql (same statements).
+revoke all on public.profiles from anon;
+revoke insert, update, delete, truncate, references, trigger on public.profiles from authenticated;
+do $$
+begin
+  if current_setting('server_version_num')::int >= 170000 then
+    execute 'revoke maintain on public.profiles from authenticated';
+  end if;
+end $$;
+grant select on public.profiles to authenticated;
+
+-- Matches the client's writes in repositories/supabase/SupabaseUserRepository.ts.
+-- `id` is in UPDATE because PostgREST's upsert re-assigns it in ON CONFLICT DO
+-- UPDATE; profiles_update_own (with check auth.uid() = id) still pins the row.
+grant insert (id, email, name, practice_goal, instrument, theme)
+  on public.profiles to authenticated;
+grant update (
+  id, email, name, practice_goal, instrument, theme,
+  push_notifications_enabled, daily_reminder_enabled,
+  daily_reminder_time, session_timer_alerts_enabled
+) on public.profiles to authenticated;
+
+-- Second line of defence: client roles (PostgREST SET ROLE anon/authenticated)
+-- can never set or change `unlocked`, even if a future grant re-opens it.
+-- service_role and postgres are unaffected. SECURITY INVOKER on purpose.
+create or replace function public.prevent_client_unlocked_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' and new.unlocked then
+      raise exception 'profiles.unlocked can only be set by the server'
+        using errcode = '42501';
+    elsif tg_op = 'UPDATE' and new.unlocked is distinct from old.unlocked then
+      raise exception 'profiles.unlocked can only be set by the server'
+        using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_protect_unlocked on public.profiles;
+create trigger profiles_protect_unlocked
+  before insert or update on public.profiles
+  for each row execute function public.prevent_client_unlocked_change();
 
 -- ============================================================
 -- purchases — one verified row per Apple transaction, used both as an audit
