@@ -67,7 +67,7 @@ export function NotificationsScreen({ navigation }: Props) {
   function showPermissionDeniedAlert() {
     Alert.alert(
       'Notifications Are Turned Off',
-      'Enable notifications for Practice Tracker in Settings to turn this on.',
+      'Enable notifications for Concert Practice in Settings to turn this on.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Open Settings', onPress: () => Linking.openSettings() },

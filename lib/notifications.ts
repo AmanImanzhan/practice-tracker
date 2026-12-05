@@ -137,7 +137,7 @@ export async function scheduleDailyReminder(time24: string): Promise<void> {
     await mod.scheduleNotificationAsync({
       identifier: DAILY_REMINDER_ID,
       content: {
-        title: 'Practice Tracker',
+        title: 'Concert Practice',
         body: 'Time to practice 🎻 Even 15 minutes keeps your streak going.',
         sound: 'default',
       },

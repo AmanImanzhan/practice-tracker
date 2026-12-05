@@ -13,7 +13,7 @@ export function AuthHeader({ subtitle }: AuthHeaderProps) {
   return (
     <View style={styles.container}>
       <Image source={require('../assets/icon.png')} style={styles.icon} />
-      <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Practice Tracker</Text>
+      <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Concert Practice</Text>
       <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>{subtitle}</Text>
     </View>
   );
