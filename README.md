@@ -1,4 +1,4 @@
-# Practice Tracker
+# Concert Practice (formerly Practice Tracker)
 
 An iOS app for musicians to log daily practice sessions, time them, and review monthly totals.
 
@@ -73,6 +73,11 @@ Requirements: Node.js, an Apple Developer account and an iPhone (the app uses na
    npx eas-cli build --profile development --platform ios
    npx expo start --dev-client
    ```
+
+## Credits
+
+- Idea & design — Sultana Altynbekova
+- Development — Aman Imanzhan
 
 ## License
 
