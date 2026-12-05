@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -66,7 +66,8 @@ export function SettingsScreen({ navigation }: Props) {
         if (updated) setProfile(updated);
         Alert.alert('Purchase restored', 'Full Access has been unlocked on this account.');
       } else {
-        Alert.alert('Nothing to restore', 'No previous "Full Access" purchase was found for this Apple ID.');
+        const storeAccount = Platform.OS === 'android' ? 'Google account' : 'Apple ID';
+        Alert.alert('Nothing to restore', `No previous "Full Access" purchase was found for this ${storeAccount}.`);
       }
     } catch (error) {
       Alert.alert('Could not restore purchases', error instanceof Error ? error.message : 'Please try again.');
