@@ -1,4 +1,4 @@
-// Off in 1.0 — Apple's paid-apps agreement isn't active yet. Turn back on in 1.1
-// once purchases can actually be processed. Nothing under repositories/ExpoIap*,
-// lib/iap.ts, or supabase/functions/verify-purchase is removed — only gated here.
-export const PAYWALL_ENABLED = false;
+// On since 1.1 — purchases go through StoreKit and are verified server-side by the
+// verify-purchase Edge Function. Was off in 1.0 (paid-apps agreement not active yet);
+// setting this back to false hides the paywall, price lookup and Restore Purchases.
+export const PAYWALL_ENABLED = true;
