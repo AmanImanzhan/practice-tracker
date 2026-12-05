@@ -83,6 +83,11 @@ const LINKS: AboutLink[] = [
     : []),
 ];
 
+const CREDITS: { role: string; name: string }[] = [
+  { role: 'Idea & design', name: 'Sultana Altynbekova' },
+  { role: 'Development', name: 'Aman Imanzhan' },
+];
+
 export function AboutScreen({ navigation }: Props) {
   const theme = useTheme();
 
@@ -113,6 +118,22 @@ export function AboutScreen({ navigation }: Props) {
               <Text style={[styles.rowLabel, { color: theme.colors.textPrimary }]}>{link.label}</Text>
               <Ionicons name="chevron-forward" size={18} color={theme.colors.textSecondary} />
             </Pressable>
+          ))}
+        </View>
+
+        <Text style={[styles.sectionLabel, { color: theme.colors.textSecondary }]}>CREDITS</Text>
+        <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+          {CREDITS.map((credit, index) => (
+            <View
+              key={credit.role}
+              style={[
+                styles.row,
+                index < CREDITS.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.border },
+              ]}
+            >
+              <Text style={[styles.creditRole, { color: theme.colors.textSecondary }]}>{credit.role}</Text>
+              <Text style={[styles.creditName, { color: theme.colors.textPrimary }]}>{credit.name}</Text>
+            </View>
           ))}
         </View>
 
@@ -167,6 +188,21 @@ const styles = StyleSheet.create({
   },
   rowLabel: {
     flex: 1,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  sectionLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
+  },
+  creditRole: {
+    flex: 1,
+    fontSize: fontSize.md,
+  },
+  creditName: {
     fontSize: fontSize.md,
     fontWeight: '600',
   },
