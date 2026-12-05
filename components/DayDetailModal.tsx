@@ -297,7 +297,7 @@ export function DayDetailModal({
           <BottomSheetTextInput
             value={pieceTitle}
             onChangeText={setPieceTitle}
-            placeholder="Orchestral repertoire"
+            placeholder="Example: Mozart"
             placeholderTextColor={theme.colors.placeholder}
             style={[
               styles.pieceInput,
