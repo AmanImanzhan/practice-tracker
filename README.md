@@ -20,6 +20,7 @@ An iOS app for musicians to log daily practice sessions, time them, and review m
 - **Notifications**: a daily practice reminder at a chosen time and an alert when a countdown session ends (local notifications).
 - **Themes**: three color themes (Classical, Dark, Rose) and a choice of instrument for the profile.
 - **Authentication**: Sign in with Apple, Google Sign-In, or email and password, including password reset with an emailed code.
+- **Full Access**: a one-time in-app purchase that unlocks past months of the practice log (the current month is always free), with Restore Purchases in Settings.
 - **Account deletion**: deletes the account and all of its data in the app. For Apple accounts, the app also revokes the Sign in with Apple grant.
 
 ## Tech stack
@@ -44,7 +45,7 @@ screens/  →  hooks/ + store/  →  repositories/  →  Supabase
 - **Edge Functions** handle the work that needs server-side secrets:
   - [`delete-account`](supabase/functions/delete-account/index.ts): revokes the Sign in with Apple grant (when relevant), then deletes the auth user. Related data is removed by cascading foreign keys.
   - [`verify-purchase`](supabase/functions/verify-purchase/index.ts): verifies a StoreKit 2 transaction with the App Store Server API, records it, and unlocks full access. The `unlocked` column can't be written from the client, only from this function.
-- **Paywall flag:** in-app purchase is implemented but switched off by `PAYWALL_ENABLED = false` in [`lib/features.ts`](lib/features.ts). It is planned to be enabled in the next version.
+- **Paywall:** enabled since 1.1 by `PAYWALL_ENABLED = true` in [`lib/features.ts`](lib/features.ts) (it was off in 1.0). Free users see the current month; past months unlock with a one-time "Full Access" purchase (non-consumable, StoreKit 2 via expo-iap). Settings has Restore Purchases, and a purchase whose server verification was interrupted is verified and finished automatically on the next launch. Setting the flag to `false` hides the paywall, the price lookup and Restore Purchases.
 
 ## Getting started
 
