@@ -57,6 +57,27 @@ export function HomeScreen() {
     repositories.purchases.getFullAccessPriceLabel().then(setPriceLabel);
   }, []);
 
+  // A purchase that went through but never got verified (offline, app killed mid-way)
+  // stays unfinished in the store queue. Home is the first screen after sign-in, so
+  // this is where it's picked up on the next launch: verified server-side, finished,
+  // and the profile reloaded so the paywall disappears without a manual Restore.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!PAYWALL_ENABLED || !userId) return;
+    let cancelled = false;
+    (async () => {
+      const verified = await repositories.purchases.processUnfinishedPurchases();
+      if (!verified || cancelled) return;
+      const updated = await repositories.users.getProfile(userId);
+      if (updated && !cancelled) setProfile(updated);
+    })().catch((error) => {
+      console.warn('Could not refresh the profile after verifying an unfinished purchase:', error);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, setProfile]);
+
   async function handleUnlock() {
     if (!user || isPurchasing) return;
     setIsPurchasing(true);

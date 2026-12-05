@@ -3,6 +3,7 @@ import {
   fetchProducts,
   finishTransaction,
   getAvailablePurchases,
+  getPendingTransactionsIOS,
   initConnection,
   purchaseErrorListener,
   purchaseUpdatedListener,
@@ -10,6 +11,7 @@ import {
   restorePurchases as restoreStorePurchases,
   type Purchase,
 } from 'expo-iap';
+import { Platform } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { FULL_ACCESS_SKU } from '../lib/iap';
 import { USER_CANCELLED_CODE } from './supabase/SupabaseAuthRepository';
@@ -104,12 +106,60 @@ export class ExpoIapPurchaseRepository implements PurchaseRepository {
     return true;
   }
 
+  async processUnfinishedPurchases(): Promise<boolean> {
+    // One run at a time: the caller may fire this again (remount, user switch) before the
+    // previous run finishes, and two runs would verify and finish the same transaction twice.
+    if (!unfinishedRun) {
+      unfinishedRun = runUnfinishedPurchases().finally(() => {
+        unfinishedRun = null;
+      });
+    }
+    return unfinishedRun;
+  }
+
   async getFullAccessPriceLabel(): Promise<string | null> {
     // Only a successful lookup is cached — a transient failure (offline at launch, say)
     // must not permanently stick the UI with a price-less label for the rest of the session.
     if (cachedPriceLabel) return cachedPriceLabel;
     cachedPriceLabel = await fetchFullAccessPriceLabel();
     return cachedPriceLabel;
+  }
+}
+
+let unfinishedRun: Promise<boolean> | null = null;
+
+async function runUnfinishedPurchases(): Promise<boolean> {
+  // iOS only for now: verify-purchase only knows how to check App Store transactions.
+  // Android (Google Play acknowledgement) needs its own server branch first.
+  if (Platform.OS !== 'ios') return false;
+
+  try {
+    await ensureConnection();
+    // StoreKit's unfinished-transaction queue only — not getAvailablePurchases(), which
+    // also returns every already-finished non-consumable and would re-verify the same
+    // purchase on every launch.
+    const pending = await getPendingTransactionsIOS();
+    // 'pending' is Ask to Buy / deferred: not paid yet, nothing to unlock until it
+    // flips to 'purchased' (StoreKit then queues it again).
+    const fullAccess = pending.filter((p) => p.productId === FULL_ACCESS_SKU && p.purchaseState === 'purchased');
+
+    let verifiedAny = false;
+    for (const purchase of fullAccess) {
+      try {
+        await verifyOnServer(purchase);
+        verifiedAny = true;
+        // Finish only after the server confirmed it — finishing first would drop the
+        // transaction from the queue with nothing recorded server-side.
+        await finishTransaction({ purchase, isConsumable: false });
+      } catch (error) {
+        console.warn('Could not verify an unfinished Full Access purchase; will retry on next launch:', error);
+      }
+    }
+    return verifiedAny;
+  } catch (error) {
+    // Offline, store unavailable, etc. — the transaction stays queued for next time.
+    console.warn('Could not check for unfinished purchases:', error);
+    return false;
   }
 }
 
