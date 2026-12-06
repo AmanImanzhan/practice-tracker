@@ -1,26 +1,27 @@
-# Privacy Policy — Practice Tracker
+# Privacy Policy — Concert Practice (formerly Practice Tracker for Musicians)
 
-**Effective date:** October 2, 2026
+**Effective date:** December 6, 2026
 
-Practice Tracker for Musicians ("Practice Tracker", "the App") is developed by Amangali Imanzhan, an independent developer based in Georgia ("we", "us", "our"). This Privacy Policy explains what information Practice Tracker collects, why, and how you can control it.
+Concert Practice, formerly called Practice Tracker for Musicians ("Concert Practice", "the App"), is developed by Amangali Imanzhan, an independent developer based in Georgia ("we", "us", "our"). This Privacy Policy explains what information Concert Practice collects, why, and how you can control it.
 
 ## Information We Collect
 
-When you create an account and use Practice Tracker, we collect:
+When you create an account and use Concert Practice, we collect:
 
 - **Account information**: your email address and name, and (if you sign in with Apple or Google) the name and email those services share with us.
 - **Practice data you enter**: dates and durations of your practice sessions, repertoire/pieces you log, and any notes you write about a session.
 - **App preferences**: your chosen theme, practice goal, instrument category, and notification preferences.
-- **Purchase information** (future feature): Practice Tracker does not currently offer any in-app purchase. If a paid feature is introduced in a future update, we will store the Apple transaction ID and purchase date to verify that purchase and let you restore it later. We do not see or store your payment card details — Apple handles payment directly.
+- **Purchase information**: if you buy Full Access, we store the transaction ID from Apple (or Google), the product you bought, the date it was recorded, whether it was a test (Sandbox) or real (Production) purchase, and which Concert Practice account it is linked to. We also store whether your account has Full Access. We never receive your payment card or other payment details — Apple or Google handles payment directly.
 
-We do not collect analytics, advertising identifiers, or any tracking data. Practice Tracker does not show ads and does not use any analytics or crash-reporting SDK.
+We do not collect analytics, advertising identifiers, or any tracking data. Concert Practice does not show ads and does not use any analytics or crash-reporting SDK.
 
 ## How We Use Your Information
 
 We use your information only to:
 
 - Provide the core functionality of the app (storing and displaying your practice history)
-- If a paid feature is introduced in the future, verify that purchase with Apple and let you restore it on a new device or account
+- Verify a Full Access purchase with Apple (or Google), unlock it on your account, and let you restore it later
+- Prevent the same purchase from being used to unlock more than one account
 - Let you sign in and keep your account secure
 - Respond to support requests you send us
 
@@ -29,8 +30,8 @@ We do not sell your information, and we do not share it with advertisers.
 ## Who Processes Your Data
 
 - **Supabase** (database, authentication, and backend functions) — hosted in the EU (eu-west-1 / Ireland). All the data listed above is stored here.
-- **Apple** — if you sign in with "Sign in with Apple", or when you make a purchase through the App Store, Apple processes the relevant authentication and payment information under its own privacy policy.
-- **Google** — if you sign in with Google, Google processes the relevant authentication information under its own privacy policy.
+- **Apple** — if you sign in with "Sign in with Apple", or when you buy Full Access through the App Store, Apple processes the relevant authentication and payment information under its own privacy policy. We ask Apple to confirm each purchase.
+- **Google** — if you sign in with Google, or when you buy Full Access through Google Play (once the Android version is available), Google processes the relevant authentication and payment information under its own privacy policy.
 
 We do not use any other third-party service to process your personal data.
 
@@ -44,7 +45,7 @@ Copies of your data may also exist in our database backups for a limited time af
 
 ## Legal Basis for Processing (GDPR)
 
-We process your data to perform our contract with you — that is, to provide the app you've signed up to use (storing your practice history, syncing your account, and so on). Where you make a purchase, we also process the related data to fulfill our obligations to Apple as the payment processor for that purchase.
+We process your data to perform our contract with you — that is, to provide the app you've signed up to use (storing your practice history, syncing your account, and so on). Where you buy Full Access, we process the purchase information listed above to deliver what you paid for and to fulfill our obligations to Apple or Google as the payment processor. Preventing one purchase from unlocking several accounts is based on our legitimate interest in protecting the App against misuse.
 
 ## Your Rights
 
@@ -61,7 +62,7 @@ To exercise any of these rights, contact us at the email below.
 
 ## Children's Privacy
 
-Practice Tracker is not intended for children under the age of 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, contact us and we will delete it.
+Concert Practice is not intended for children under the age of 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, contact us and we will delete it.
 
 ## Changes to This Policy
 
