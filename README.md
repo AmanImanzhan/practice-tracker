@@ -1,4 +1,4 @@
-# Concert Practice (formerly Practice Tracker)
+# Practice Tracker
 
 An iOS app for musicians to log daily practice sessions, time them, and review monthly totals.
 

@@ -135,7 +135,7 @@ export function HomeScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.background }]} edges={['top']}>
       <View style={styles.header}>
         <View>
-          <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Concert Practice</Text>
+          <Text style={[styles.title, { color: theme.colors.textPrimary }]}>Practice Tracker</Text>
           <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>Daily session registry</Text>
         </View>
         <MonthSelector year={year} month={month} onSelectMonth={goToMonth} />

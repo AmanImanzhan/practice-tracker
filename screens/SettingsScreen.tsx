@@ -28,7 +28,7 @@ const ACCOUNT_ROUTE_ROWS: AccountRow[] = [
   { icon: 'person-outline', label: 'Account Profile', route: 'AccountProfile' },
   { icon: 'notifications-outline', label: 'Notifications', route: 'Notifications' },
   { icon: 'download-outline', label: 'Export Practice Data', route: 'ExportData' },
-  { icon: 'information-circle-outline', label: 'About Concert Practice', route: 'About' },
+  { icon: 'information-circle-outline', label: 'About Practice Tracker', route: 'About' },
 ];
 
 export function SettingsScreen({ navigation }: Props) {

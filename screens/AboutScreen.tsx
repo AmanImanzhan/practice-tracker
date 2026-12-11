@@ -49,7 +49,7 @@ async function handleRateApp() {
       await Linking.openURL(APP_STORE_REVIEW_URL);
       return;
     }
-    Alert.alert('Not available yet', 'Concert Practice isn’t on the App Store yet — check back after launch.');
+    Alert.alert('Not available yet', 'Practice Tracker isn’t on the App Store yet — check back after launch.');
   } catch (error) {
     // Expected on any build made before expo-store-review was added — not a bug, so
     // this is a console.warn, not console.error (which would pop LogBox's red screen).
@@ -58,7 +58,7 @@ async function handleRateApp() {
 }
 
 function handleSendFeedback() {
-  const subject = encodeURIComponent('Concert Practice Feedback');
+  const subject = encodeURIComponent('Practice Tracker Feedback');
   Linking.openURL(`mailto:${FEEDBACK_EMAIL}?subject=${subject}`).catch(() => {
     Alert.alert('Could not open Mail', `Please email us directly at ${FEEDBACK_EMAIL}.`);
   });
@@ -100,7 +100,7 @@ export function AboutScreen({ navigation }: Props) {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Image source={require('../assets/icon.png')} style={styles.logo} />
-          <Text style={[styles.appName, { color: theme.colors.textPrimary }]}>Concert Practice</Text>
+          <Text style={[styles.appName, { color: theme.colors.textPrimary }]}>Practice Tracker</Text>
           <Text style={[styles.version, { color: theme.colors.textSecondary }]}>Version {APP_VERSION}</Text>
         </View>
 
@@ -139,7 +139,7 @@ export function AboutScreen({ navigation }: Props) {
 
         <Text style={[styles.footer, { color: theme.colors.textSecondary }]}>Made with ♥ for musicians</Text>
         <Text style={[styles.footer, { color: theme.colors.textSecondary }]}>
-          © {new Date().getFullYear()} Concert Practice
+          © {new Date().getFullYear()} Practice Tracker
         </Text>
       </ScrollView>
     </SafeAreaView>

@@ -123,7 +123,7 @@ function buildPdfHtml(sessions: PracticeSession[], rangeLabel: string, dateRange
         </style>
       </head>
       <body>
-        <h1>Concert Practice</h1>
+        <h1>Practice Tracker</h1>
         <div class="meta">Period: ${escapeHtml(rangeLabel)} (${escapeHtml(dateRangeLabel)})</div>
         <div class="totals">
           <div><strong>Total sessions:</strong> ${sessions.length}</div>
@@ -189,7 +189,7 @@ export function ExportDataScreen({ navigation }: Props) {
       }
 
       if (format === 'csv') {
-        const file = new File(Paths.cache, `concert-practice-export-${startDate}-to-${endDate}.csv`);
+        const file = new File(Paths.cache, `practice-tracker-export-${startDate}-to-${endDate}.csv`);
         if (file.exists) file.delete();
         file.create();
         file.write(buildCsvContent(sessions));

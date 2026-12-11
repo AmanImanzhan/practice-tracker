@@ -5,7 +5,7 @@ const isDevelopmentBuild = process.env.EAS_BUILD_PROFILE === 'development';
 
 export default {
   expo: {
-    name: 'Concert Practice',
+    name: 'Practice Tracker',
     slug: 'practice-tracker',
     owner: 'aman_daurenovich',
     scheme: 'practicetracker',
