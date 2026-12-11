@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -13,6 +13,7 @@ import { PAYWALL_ENABLED } from '../lib/features';
 import { repositories } from '../repositories';
 import type { ThemeName } from '../types/theme';
 import { purchaseErrorMessage } from '../lib/purchaseErrors';
+import { useSoundSettingsStore } from '../store/soundSettingsStore';
 
 const THEME_ORDER: ThemeName[] = ['classical', 'dark', 'rose'];
 
@@ -39,6 +40,8 @@ export function SettingsScreen({ navigation }: Props) {
   const { setProfile } = useProfile();
   const [isSavingTheme, setIsSavingTheme] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const soundsEnabled = useSoundSettingsStore((s) => s.soundsEnabled);
+  const setSoundsEnabled = useSoundSettingsStore((s) => s.setSoundsEnabled);
 
   async function handleSelectTheme(name: ThemeName) {
     if (!user || isSavingTheme) return;
@@ -107,6 +110,27 @@ export function SettingsScreen({ navigation }: Props) {
               onPress={() => handleSelectTheme(name)}
             />
           ))}
+        </View>
+
+        <Text style={[styles.sectionLabel, styles.sectionSpacing, { color: theme.colors.textSecondary }]}>
+          TIMER
+        </Text>
+        <View style={[styles.accountList, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+          <View style={styles.accountRow}>
+            <Ionicons name="volume-medium-outline" size={20} color={theme.colors.textSecondary} />
+            <View style={styles.rowTextGroup}>
+              <Text style={[styles.accountLabel, { color: theme.colors.textPrimary }]}>Sounds</Text>
+              <Text style={[styles.rowCaption, { color: theme.colors.textSecondary }]}>
+                Button clicks and a chime when the timer ends
+              </Text>
+            </View>
+            <Switch
+              value={soundsEnabled}
+              onValueChange={setSoundsEnabled}
+              trackColor={{ true: theme.colors.primary, false: theme.colors.border }}
+              thumbColor={theme.colors.onPrimary}
+            />
+          </View>
         </View>
 
         <Text style={[styles.sectionLabel, styles.sectionSpacing, { color: theme.colors.textSecondary }]}>
@@ -192,5 +216,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: fontSize.md,
     fontWeight: '600',
+  },
+  rowTextGroup: {
+    flex: 1,
+  },
+  rowCaption: {
+    fontSize: fontSize.sm,
+    marginTop: 2,
   },
 });

@@ -19,6 +19,8 @@
 // capability required — the native module links in via normal autolinking regardless
 // of whether its config plugin is listed in app.json.
 
+import { inAppSoundsEnabled } from './sounds';
+
 export type NotificationsModule = typeof import('expo-notifications');
 
 const REQUIRED_EXPORTS = [
@@ -77,12 +79,19 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
   try {
     if (cachedModule && !handlerConfigured) {
       cachedModule.setNotificationHandler({
-        handleNotification: async () => ({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: false,
-        }),
+        // Only called while the app is in the foreground — in the background iOS shows
+        // the notification and plays its sound without asking. In the foreground the
+        // timer screen plays its own "done" chime, so the timer alert stays silent here
+        // to avoid two sounds at once (see lib/sounds.ts).
+        handleNotification: async (notification) => {
+          const isTimerAlert = notification.request.identifier === TIMER_ALERT_ID;
+          return {
+            shouldShowBanner: true,
+            shouldShowList: true,
+            shouldPlaySound: !(isTimerAlert && inAppSoundsEnabled()),
+            shouldSetBadge: false,
+          };
+        },
       });
       handlerConfigured = true;
     }

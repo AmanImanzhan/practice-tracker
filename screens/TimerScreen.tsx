@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, radius, fontSize } from '../theme/tokens';
@@ -11,11 +11,16 @@ import { ensureSessionForDate } from '../lib/sessionHelpers';
 import { formatClock, toISODate, todayParts } from '../lib/date';
 import { cancelTimerAlert, scheduleTimerAlert } from '../lib/notifications';
 import { NumberStepper } from '../components/NumberStepper';
+import { playDone, playTap, preloadSounds } from '../lib/sounds';
 
 type Mode = 'stopwatch' | 'timer';
 type RunState = 'idle' | 'running' | 'paused';
 
 const TICK_MS = 250;
+// The "done" chime only plays if the countdown is caught reaching zero within this long
+// while the app is open. Anything later means JS was suspended in the background, where
+// the local notification has already played its own sound — no second, late chime.
+const DONE_CHIME_MAX_LATE_MS = 2000;
 
 export function TimerScreen() {
   const theme = useTheme();
@@ -41,15 +46,23 @@ export function TimerScreen() {
   const timerTotalMsRef = useRef(0);
 
   useEffect(() => {
+    preloadSounds();
+  }, []);
+
+  useEffect(() => {
     if (swRunState !== 'running' && timerRunState !== 'running') return;
     const id = setInterval(() => {
       if (swRunState === 'running' && swStartRef.current !== null) {
         setSwElapsedMs(swBaseRef.current + (Date.now() - swStartRef.current));
       }
       if (timerRunState === 'running' && timerStartRef.current !== null) {
-        const remaining = Math.max(0, timerBaseRemainingRef.current - (Date.now() - timerStartRef.current));
+        const overrunMs = Date.now() - timerStartRef.current - timerBaseRemainingRef.current;
+        const remaining = Math.max(0, -overrunMs);
         setTimerRemainingMs(remaining);
         if (remaining <= 0) {
+          if (AppState.currentState === 'active' && overrunMs <= DONE_CHIME_MAX_LATE_MS) {
+            playDone();
+          }
           timerStartRef.current = null;
           setTimerRunState('idle');
           const totalMs = timerTotalMsRef.current;
@@ -79,6 +92,7 @@ export function TimerScreen() {
 
   // --- Stopwatch handlers ---
   function handleStopwatchStart() {
+    playTap();
     swBaseRef.current = 0;
     swSavedMsRef.current = 0;
     swStartRef.current = Date.now();
@@ -87,6 +101,7 @@ export function TimerScreen() {
   }
 
   function handleStopwatchStop() {
+    playTap();
     setSwRunState('paused');
     swStartRef.current = null;
     const deltaMinutes = Math.round((swElapsedMs - swSavedMsRef.current) / 60000);
@@ -95,12 +110,14 @@ export function TimerScreen() {
   }
 
   function handleStopwatchResume() {
+    playTap();
     swBaseRef.current = swElapsedMs;
     swStartRef.current = Date.now();
     setSwRunState('running');
   }
 
   function handleStopwatchReset() {
+    playTap();
     setSwRunState('idle');
     setSwElapsedMs(0);
     swStartRef.current = null;
@@ -114,6 +131,7 @@ export function TimerScreen() {
   async function handleTimerStart() {
     const totalMs = (duration.h * 3600 + duration.m * 60 + duration.s) * 1000;
     if (totalMs <= 0) return;
+    playTap();
     timerTotalMsRef.current = totalMs;
     timerBaseRemainingRef.current = totalMs;
     timerStartRef.current = Date.now();
@@ -131,6 +149,7 @@ export function TimerScreen() {
   }
 
   async function handleTimerPause() {
+    playTap();
     if (timerStartRef.current !== null) {
       const remaining = Math.max(0, timerBaseRemainingRef.current - (Date.now() - timerStartRef.current));
       timerBaseRemainingRef.current = remaining;
@@ -146,6 +165,7 @@ export function TimerScreen() {
   }
 
   async function handleTimerResume() {
+    playTap();
     timerStartRef.current = Date.now();
     setTimerRunState('running');
     if (timerAlertsEnabled) {
@@ -158,6 +178,7 @@ export function TimerScreen() {
   }
 
   async function handleTimerDelete() {
+    playTap();
     setTimerRunState('idle');
     setTimerRemainingMs(0);
     timerStartRef.current = null;

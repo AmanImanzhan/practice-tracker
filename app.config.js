@@ -43,6 +43,18 @@ export default {
       ],
       'expo-sharing',
       'expo-iap',
+      // Playback of short bundled sound effects only: no recording, no background audio.
+      // Without these options the plugin would add the iOS "audio" background mode and a
+      // microphone usage string (and RECORD_AUDIO on Android) that the app doesn't need.
+      [
+        'expo-audio',
+        {
+          microphonePermission: false,
+          recordAudioAndroid: false,
+          enableBackgroundPlayback: false,
+          enableBackgroundRecording: false,
+        },
+      ],
     ],
     extra: {
       eas: {
