@@ -12,6 +12,7 @@ import { ThemeOptionCard } from '../components/ThemeOptionCard';
 import { PAYWALL_ENABLED } from '../lib/features';
 import { repositories } from '../repositories';
 import type { ThemeName } from '../types/theme';
+import { purchaseErrorMessage } from '../lib/purchaseErrors';
 
 const THEME_ORDER: ThemeName[] = ['classical', 'dark', 'rose'];
 
@@ -62,15 +63,21 @@ export function SettingsScreen({ navigation }: Props) {
     try {
       const found = await repositories.purchases.restoreFullAccess();
       if (found) {
-        const updated = await repositories.users.getProfile(user.id);
-        if (updated) setProfile(updated);
+        // Restore already succeeded server-side; a failed profile reload is only logged.
+        try {
+          const updated = await repositories.users.getProfile(user.id);
+          if (updated) setProfile(updated);
+        } catch (reloadError) {
+          console.warn('Could not reload the profile after restore:', reloadError);
+        }
         Alert.alert('Purchase restored', 'Full Access has been unlocked on this account.');
       } else {
         const storeAccount = Platform.OS === 'android' ? 'Google account' : 'Apple ID';
         Alert.alert('Nothing to restore', `No previous "Full Access" purchase was found for this ${storeAccount}.`);
       }
     } catch (error) {
-      Alert.alert('Could not restore purchases', error instanceof Error ? error.message : 'Please try again.');
+      console.warn('Restore Purchases failed:', error);
+      Alert.alert('Could not restore purchases', purchaseErrorMessage(error));
     } finally {
       setIsRestoring(false);
     }

@@ -12,7 +12,9 @@ import {
   type Purchase,
 } from 'expo-iap';
 import { Platform } from 'react-native';
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { PurchaseError } from '../lib/purchaseErrors';
 import { FULL_ACCESS_SKU } from '../lib/iap';
 import { USER_CANCELLED_CODE } from './supabase/SupabaseAuthRepository';
 import type { PurchaseRepository } from './interfaces/PurchaseRepository';
@@ -20,11 +22,44 @@ import type { PurchaseRepository } from './interfaces/PurchaseRepository';
 // initConnection() must run before any other IAP call, and only needs to happen once
 // for the app's lifetime — cached so repeated purchase/restore calls don't repeat it.
 let connectionReady: Promise<void> | null = null;
+// A failed attempt (offline at launch, say) is not cached, so the next call tries again.
 function ensureConnection(): Promise<void> {
   if (!connectionReady) {
-    connectionReady = initConnection().then(() => undefined);
+    connectionReady = initConnection().then(
+      () => undefined,
+      (error) => {
+        connectionReady = null;
+        throw error;
+      }
+    );
   }
   return connectionReady;
+}
+
+// Server verification gets its own deadline so a stalled request ends in the
+// "No connection" message instead of an endless spinner.
+const VERIFY_TIMEOUT_MS = 20_000;
+
+const STORE_NETWORK_CODES: string[] = [
+  ErrorCode.NetworkError,
+  ErrorCode.ServiceTimeout,
+  ErrorCode.ServiceDisconnected,
+  ErrorCode.ConnectionClosed,
+];
+
+/** Wraps any error from the store side (StoreKit / expo-iap) in a PurchaseError. */
+function toStoreError(error: unknown): PurchaseError {
+  if (error instanceof PurchaseError) return error;
+  const code = (error as { code?: string } | null)?.code;
+  return new PurchaseError(code && STORE_NETWORK_CODES.includes(code) ? 'network' : 'store', error);
+}
+
+async function readResponseBody(response: unknown): Promise<string> {
+  try {
+    return await (response as Response).text();
+  } catch {
+    return '<unreadable body>';
+  }
 }
 
 function transactionIdOf(purchase: Purchase): string {
@@ -34,25 +69,54 @@ function transactionIdOf(purchase: Purchase): string {
   return (purchase as { transactionId: string }).transactionId;
 }
 
+/** Asks verify-purchase to confirm the transaction and unlock this account. Throws a
+ *  PurchaseError (already-linked / network / server) — the technical cause, including
+ *  the Edge Function's status and response body, only goes to console.warn. */
 async function verifyOnServer(purchase: Purchase): Promise<void> {
-  const { error } = await supabase.functions.invoke('verify-purchase', {
-    body: { transactionId: transactionIdOf(purchase) },
-  });
-  if (error) throw error;
+  let error: unknown;
+  try {
+    ({ error } = await supabase.functions.invoke('verify-purchase', {
+      body: { transactionId: transactionIdOf(purchase) },
+      timeout: VERIFY_TIMEOUT_MS,
+    }));
+  } catch (thrown) {
+    error = thrown;
+  }
+  if (!error) return;
+
+  if (error instanceof FunctionsHttpError) {
+    const response = error.context as Response;
+    const status = response?.status;
+    console.warn(`verify-purchase returned ${status}:`, await readResponseBody(response));
+    throw new PurchaseError(status === 409 ? 'already-linked' : 'server', error);
+  }
+  if (error instanceof FunctionsFetchError) {
+    // fetch() itself failed: offline, DNS, or the timeout above aborted the request.
+    console.warn('verify-purchase could not be reached:', error.context ?? error);
+    throw new PurchaseError('network', error);
+  }
+  // FunctionsRelayError or anything unexpected.
+  console.warn('verify-purchase failed:', error);
+  throw new PurchaseError('server', error);
 }
 
 export class ExpoIapPurchaseRepository implements PurchaseRepository {
   async purchaseFullAccess(): Promise<void> {
-    await ensureConnection();
-
-    // requestPurchase() looks the SKU up in the native module's own product cache,
-    // which is only populated by fetchProducts() — skipping this makes every purchase
-    // fail with ErrorCode.SkuNotFound even for a perfectly real, live product.
-    const products = await fetchProducts({ skus: [FULL_ACCESS_SKU], type: 'in-app' });
+    let products: Awaited<ReturnType<typeof fetchProducts>>;
+    try {
+      await ensureConnection();
+      // requestPurchase() looks the SKU up in the native module's own product cache,
+      // which is only populated by fetchProducts() — skipping this makes every purchase
+      // fail with ErrorCode.SkuNotFound even for a perfectly real, live product.
+      products = await fetchProducts({ skus: [FULL_ACCESS_SKU], type: 'in-app' });
+    } catch (error) {
+      console.warn('Could not load the Full Access product:', error);
+      throw toStoreError(error);
+    }
     if (!products?.some((product) => product.id === FULL_ACCESS_SKU)) {
-      throw new Error(
-        'Full Access is not available for purchase right now. If you just created this product in App Store Connect, it can take a few hours to propagate — try again later.'
-      );
+      // A product just created in App Store Connect can take a few hours to propagate.
+      console.warn(`Product ${FULL_ACCESS_SKU} was not returned by the store.`);
+      throw new PurchaseError('unavailable');
     }
 
     await new Promise<void>((resolve, reject) => {
@@ -60,12 +124,21 @@ export class ExpoIapPurchaseRepository implements PurchaseRepository {
         if (purchase.productId !== FULL_ACCESS_SKU) return;
         cleanup();
         try {
+          // Throws before finishTransaction on any failure (409 included), so the
+          // transaction stays in StoreKit's queue for a later retry or restore.
           await verifyOnServer(purchase);
-          await finishTransaction({ purchase, isConsumable: false });
-          resolve();
         } catch (error) {
           reject(error);
+          return;
         }
+        try {
+          await finishTransaction({ purchase, isConsumable: false });
+        } catch (error) {
+          // The server already unlocked the account; an unfinished transaction is
+          // picked up and finished on the next launch.
+          console.warn('Could not finish the verified Full Access transaction:', error);
+        }
+        resolve();
       });
 
       const errorSub = purchaseErrorListener((error) => {
@@ -73,7 +146,8 @@ export class ExpoIapPurchaseRepository implements PurchaseRepository {
         if (error.code === ErrorCode.UserCancelled) {
           reject(Object.assign(new Error('Purchase was cancelled.'), { code: USER_CANCELLED_CODE }));
         } else {
-          reject(new Error(error.message));
+          console.warn('Store reported a purchase error:', error);
+          reject(toStoreError(error));
         }
       });
 
@@ -84,19 +158,30 @@ export class ExpoIapPurchaseRepository implements PurchaseRepository {
 
       requestPurchase({ request: { apple: { sku: FULL_ACCESS_SKU } }, type: 'in-app' }).catch((error) => {
         cleanup();
-        reject(error);
+        if ((error as { code?: string } | null)?.code === ErrorCode.UserCancelled) {
+          reject(Object.assign(new Error('Purchase was cancelled.'), { code: USER_CANCELLED_CODE }));
+          return;
+        }
+        console.warn('requestPurchase failed:', error);
+        reject(toStoreError(error));
       });
     });
   }
 
   async restoreFullAccess(): Promise<boolean> {
-    await ensureConnection();
-    await restoreStorePurchases();
-
-    const purchases = await getAvailablePurchases();
+    let purchases: Purchase[];
+    try {
+      await ensureConnection();
+      await restoreStorePurchases();
+      purchases = await getAvailablePurchases();
+    } catch (error) {
+      console.warn('Could not load purchases from the store:', error);
+      throw toStoreError(error);
+    }
     const purchase = purchases.find((p) => p.productId === FULL_ACCESS_SKU);
     if (!purchase) return false;
 
+    // Throws before finishTransaction on any failure (409 included).
     await verifyOnServer(purchase);
     try {
       await finishTransaction({ purchase, isConsumable: false });
@@ -152,6 +237,9 @@ async function runUnfinishedPurchases(): Promise<boolean> {
         // transaction from the queue with nothing recorded server-side.
         await finishTransaction({ purchase, isConsumable: false });
       } catch (error) {
+        // Silent by design: this runs on every launch, so the user is never shown an
+        // alert from here. A 409 (purchase linked to another account) also lands here
+        // and simply stays unfinished — that account can still restore it.
         console.warn('Could not verify an unfinished Full Access purchase; will retry on next launch:', error);
       }
     }

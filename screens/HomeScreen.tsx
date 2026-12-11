@@ -27,6 +27,7 @@ import { countPracticeDaysInMonth, totalMinutesForSessions } from '../lib/practi
 import { PAYWALL_ENABLED } from '../lib/features';
 import { repositories } from '../repositories';
 import { USER_CANCELLED_CODE } from '../repositories/supabase/SupabaseAuthRepository';
+import { purchaseErrorMessage } from '../lib/purchaseErrors';
 import type { PracticeSession } from '../types/domain';
 
 export function HomeScreen() {
@@ -83,11 +84,20 @@ export function HomeScreen() {
     setIsPurchasing(true);
     try {
       await repositories.purchases.purchaseFullAccess();
+    } catch (error) {
+      setIsPurchasing(false);
+      if ((error as { code?: string })?.code === USER_CANCELLED_CODE) return;
+      console.warn('Full Access purchase failed:', error);
+      Alert.alert('Could not complete purchase', purchaseErrorMessage(error));
+      return;
+    }
+    // The purchase is verified and unlocked server-side at this point; a failed profile
+    // reload is not a purchase failure, so it is only logged (the next load picks it up).
+    try {
       const updated = await repositories.users.getProfile(user.id);
       if (updated) setProfile(updated);
     } catch (error) {
-      if ((error as { code?: string })?.code === USER_CANCELLED_CODE) return;
-      Alert.alert('Could not complete purchase', error instanceof Error ? error.message : 'Please try again.');
+      console.warn('Could not reload the profile after purchase:', error);
     } finally {
       setIsPurchasing(false);
     }
