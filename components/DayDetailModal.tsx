@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetScrollView,
@@ -64,6 +64,17 @@ export function DayDetailModal({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, session?.id]);
+
+  // Android's system Back closes the sheet (with its normal animation) instead of
+  // leaving the screen underneath. BackHandler never fires on iOS.
+  useEffect(() => {
+    if (!visible) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      sheetRef.current?.close();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [visible]);
 
   const totalMinutes = session ? session.timings.reduce((sum, t) => sum + t.durationMinutes, 0) : 0;
   const dateISO = toISODate(year, month, day);

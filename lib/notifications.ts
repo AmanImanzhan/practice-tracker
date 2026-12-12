@@ -12,13 +12,15 @@
 // onValueChange, a `.then()` with no `.catch()`, a bare `void someAsyncCall()`) still
 // can't crash the app, because there is never a rejection for it to miss.
 //
-// No app.json config plugin is used for this feature on purpose: expo-notifications'
-// plugin unconditionally adds an `aps-environment` entitlement (for real remote/APNs
-// push), which this app doesn't use or want. Local scheduling, permissions, and sound
-// all work via plain runtime calls with no Info.plist entry and no Apple Developer
-// capability required — the native module links in via normal autolinking regardless
-// of whether its config plugin is listed in app.json.
+// The expo-notifications config plugin is listed in app.config.js only for Android's
+// status-bar icon and colour. On iOS it would add an `aps-environment` entitlement, but
+// only when one isn't set already — app.config.js sets it explicitly, so the iOS build
+// is unaffected. Local scheduling, permissions and sound all work via plain runtime calls.
+//
+// Android: notifications go through two channels (created below, before any permission
+// prompt — on Android 13+ the system prompt doesn't appear until a channel exists).
 
+import { Platform } from 'react-native';
 import { inAppSoundsEnabled } from './sounds';
 
 export type NotificationsModule = typeof import('expo-notifications');
@@ -35,10 +37,44 @@ const REQUIRED_EXPORTS = [
 export const DAILY_REMINDER_ID = 'daily-practice-reminder';
 export const TIMER_ALERT_ID = 'session-timer-alert';
 
+// Android notification channels (ignored on iOS). Once created, a channel's importance
+// and sound can only be changed by the user in system settings — new behaviour needs a
+// new channel id.
+const REMINDER_CHANNEL_ID = 'daily-reminder';
+const TIMER_CHANNEL_ID = 'timer-alerts';
+
 export type PermissionStatus = 'granted' | 'denied' | 'undetermined' | 'unavailable';
 
 let cachedModule: NotificationsModule | null | undefined; // undefined = not attempted yet
 let handlerConfigured = false;
+let channelsConfigured = false;
+
+/** Android only: creates (or updates the names of) the app's notification channels.
+ *  Never throws. Retried on the next load if it fails, since the Android 13+ permission
+ *  prompt depends on a channel existing. */
+async function ensureAndroidChannels(mod: NotificationsModule): Promise<void> {
+  if (Platform.OS !== 'android' || channelsConfigured) return;
+  try {
+    if (typeof mod.setNotificationChannelAsync !== 'function' || !mod.AndroidImportance) {
+      console.warn('expo-notifications is missing setNotificationChannelAsync — channels not created.');
+      return;
+    }
+    await mod.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+      name: 'Daily practice reminder',
+      importance: mod.AndroidImportance.DEFAULT,
+      sound: 'default',
+    });
+    await mod.setNotificationChannelAsync(TIMER_CHANNEL_ID, {
+      name: 'Timer alerts',
+      description: 'When a practice countdown ends',
+      importance: mod.AndroidImportance.HIGH,
+      sound: 'default',
+    });
+    channelsConfigured = true;
+  } catch (error) {
+    console.warn('Could not create the Android notification channels:', error);
+  }
+}
 
 /** Loads expo-notifications if it hasn't been already, and caches the result for the
  *  rest of the app session. Always resolves — never rejects — regardless of whether the
@@ -99,6 +135,10 @@ async function loadNotifications(): Promise<NotificationsModule | null> {
     console.warn('expo-notifications.setNotificationHandler failed:', error);
   }
 
+  // Every exported function goes through here, so the channels exist before the
+  // permission request and before anything is scheduled.
+  if (cachedModule) await ensureAndroidChannels(cachedModule);
+
   return cachedModule;
 }
 
@@ -150,7 +190,7 @@ export async function scheduleDailyReminder(time24: string): Promise<void> {
         body: 'Time to practice 🎻 Even 15 minutes keeps your streak going.',
         sound: 'default',
       },
-      trigger: { type: mod.SchedulableTriggerInputTypes.DAILY, hour, minute },
+      trigger: { type: mod.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: REMINDER_CHANNEL_ID },
     });
   } catch (error) {
     console.warn('Could not schedule the daily practice reminder:', error);
@@ -185,7 +225,7 @@ export async function scheduleTimerAlert(remainingMs: number): Promise<void> {
         body: 'Great session — your practice time is up.',
         sound: 'default',
       },
-      trigger: { type: mod.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds },
+      trigger: { type: mod.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds, channelId: TIMER_CHANNEL_ID },
     });
   } catch (error) {
     console.warn('Could not schedule the session timer alert:', error);

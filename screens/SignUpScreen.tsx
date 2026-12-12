@@ -11,6 +11,7 @@ import { OrDivider } from '../components/OrDivider';
 import { SocialButton } from '../components/SocialButton';
 import { spacing, fontSize } from '../theme/tokens';
 import { repositories } from '../repositories';
+import { APPLE_SIGN_IN_AVAILABLE } from '../lib/features';
 import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from '../lib/aboutLinks';
 import { ensureProfileForSocialSignIn } from '../lib/profile';
 
@@ -97,13 +98,17 @@ export function SignUpScreen({ navigation }: Props) {
             onPress={handleGoogle}
             disabled={isSigningInWithGoogle}
           />
-          <View style={styles.spacerSm} />
-          <SocialButton
-            provider="apple"
-            label="Continue with Apple"
-            onPress={handleApple}
-            disabled={isSigningInWithApple}
-          />
+          {APPLE_SIGN_IN_AVAILABLE && (
+            <>
+              <View style={styles.spacerSm} />
+              <SocialButton
+                provider="apple"
+                label="Continue with Apple"
+                onPress={handleApple}
+                disabled={isSigningInWithApple}
+              />
+            </>
+          )}
 
           <View style={styles.flexSpacer} />
 

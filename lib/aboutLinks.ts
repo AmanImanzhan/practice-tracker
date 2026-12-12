@@ -9,6 +9,8 @@ export const PRIVACY_POLICY_URL = 'https://crocus-lifter-6e2.notion.site/Practic
 // build came from TestFlight, or the OS doesn't support it) — opens the App Store
 // listing's "write a review" flow directly.
 export const APP_STORE_REVIEW_URL: string | null = 'https://apps.apple.com/app/id6816482349?action=write-review';
+// The same fallback on Android: the app's Google Play listing.
+export const PLAY_STORE_URL: string | null = 'https://play.google.com/store/apps/details?id=com.amanimanzhan.practicetracker';
 
 export const FEEDBACK_EMAIL = 'practicetracker.help@gmail.com';
 

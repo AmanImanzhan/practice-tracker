@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
@@ -11,6 +11,7 @@ import {
   APP_STORE_REVIEW_URL,
   FEEDBACK_EMAIL,
   INSTAGRAM_URL,
+  PLAY_STORE_URL,
   PRIVACY_POLICY_URL,
   SHOW_INSTAGRAM_LINK,
   SHOW_SUPPORT_DEVELOPERS_LINK,
@@ -21,6 +22,10 @@ import {
 type Props = NativeStackScreenProps<SettingsStackParamList, 'About'>;
 
 const APP_VERSION = Constants.expoConfig?.version ?? '—';
+
+// Where "Rate the App" falls back to when the in-app review prompt isn't available.
+const STORE_REVIEW_URL = Platform.OS === 'android' ? PLAY_STORE_URL : APP_STORE_REVIEW_URL;
+const STORE_NAME = Platform.OS === 'android' ? 'Google Play' : 'the App Store';
 
 async function handleRateApp() {
   // The Pressable that calls this doesn't await the returned promise, so the entire
@@ -42,18 +47,18 @@ async function handleRateApp() {
         return;
       }
     } else {
-      console.warn('expo-store-review is unavailable in this build — falling back to the App Store link.');
+      console.warn('expo-store-review is unavailable in this build — falling back to the store link.');
     }
 
-    if (APP_STORE_REVIEW_URL) {
-      await Linking.openURL(APP_STORE_REVIEW_URL);
+    if (STORE_REVIEW_URL) {
+      await Linking.openURL(STORE_REVIEW_URL);
       return;
     }
-    Alert.alert('Not available yet', 'Practice Tracker isn’t on the App Store yet — check back after launch.');
+    Alert.alert('Not available yet', `Practice Tracker isn’t on ${STORE_NAME} yet — check back after launch.`);
   } catch (error) {
     // Expected on any build made before expo-store-review was added — not a bug, so
     // this is a console.warn, not console.error (which would pop LogBox's red screen).
-    console.warn('expo-store-review could not be loaded, or the App Store link could not be opened:', error);
+    console.warn('expo-store-review could not be loaded, or the store link could not be opened:', error);
   }
 }
 
