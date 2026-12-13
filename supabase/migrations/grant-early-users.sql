@@ -37,10 +37,10 @@ select
   count(*) filter (where not p.unlocked)                           as will_be_unlocked,
   count(*) filter (where p.unlocked)                               as already_unlocked,
   count(*)                                                         as eligible_total,
-  '__CUTOFF__'::timestamptz                                        as cutoff
+  '2026-12-13 16:57:00+00'::timestamptz                                        as cutoff
 from public.profiles p
 join auth.users u on u.id = p.id
-where u.created_at < '__CUTOFF__'::timestamptz
+where u.created_at < '2026-12-13 16:57:00+00'::timestamptz
   and lower(u.email) <> 'practicetracker.help+demo@gmail.com'
   and lower(p.email) <> 'practicetracker.help+demo@gmail.com'
   and lower(u.email) not like 'practicetracker.help+test%@gmail.com'
@@ -50,7 +50,7 @@ where u.created_at < '__CUTOFF__'::timestamptz
 select u.email, p.name, u.created_at as registered_at
 from public.profiles p
 join auth.users u on u.id = p.id
-where u.created_at < '__CUTOFF__'::timestamptz
+where u.created_at < '2026-12-13 16:57:00+00'::timestamptz
   and not p.unlocked
   and lower(u.email) <> 'practicetracker.help+demo@gmail.com'
   and lower(p.email) <> 'practicetracker.help+demo@gmail.com'
@@ -78,14 +78,14 @@ begin;
 
 do $$
 declare
-  expected integer := __EXPECTED_COUNT__;
+  expected integer := 69;
   updated  integer;
 begin
   update public.profiles p
      set unlocked = true
     from auth.users u
    where u.id = p.id
-     and u.created_at < '__CUTOFF__'::timestamptz
+     and u.created_at < '2026-12-13 16:57:00+00'::timestamptz
      and not p.unlocked
      and lower(u.email) <> 'practicetracker.help+demo@gmail.com'
      and lower(p.email) <> 'practicetracker.help+demo@gmail.com'
@@ -115,7 +115,7 @@ select
   count(*) filter (where not p.unlocked) as still_locked
 from public.profiles p
 join auth.users u on u.id = p.id
-where u.created_at < '__CUTOFF__'::timestamptz
+where u.created_at < '2026-12-13 16:57:00+00'::timestamptz
   and lower(u.email) <> 'practicetracker.help+demo@gmail.com'
   and lower(p.email) <> 'practicetracker.help+demo@gmail.com'
   and lower(u.email) not like 'practicetracker.help+test%@gmail.com'
@@ -135,6 +135,6 @@ select u.email, u.created_at as registered_at, p.unlocked,
        exists (select 1 from public.purchases pu where pu.user_id = p.id) as has_purchase
 from public.profiles p
 join auth.users u on u.id = p.id
-where u.created_at >= '__CUTOFF__'::timestamptz
+where u.created_at >= '2026-12-13 16:57:00+00'::timestamptz
   and p.unlocked
 order by u.created_at;
