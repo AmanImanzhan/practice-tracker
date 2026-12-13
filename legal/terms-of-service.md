@@ -46,7 +46,7 @@ We may suspend or terminate your access to the App if you violate these Terms. Y
 
 ## Governing Law
 
-These Terms are governed by the laws of Georgia.
+These Terms are governed by the laws of Georgia (the country).
 
 ## Contact Us
 
